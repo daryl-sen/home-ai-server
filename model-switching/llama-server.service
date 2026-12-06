@@ -4,6 +4,7 @@ After=network.target
 
 [Service]
 Type=simple
+ExecStartPre=/bin/bash %h/home-ai-server/model-switching/wait-for-cuda.sh
 ExecStart=%h/llama.cpp/build/bin/llama-server \
     --models-dir %h/models \
     --models-preset %h/home-ai-server/model-switching/models.preset.ini \

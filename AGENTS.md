@@ -16,7 +16,7 @@ Context + setup for AI agents that manage a home AI server: `llama.cpp` (router 
 - **Service:** user-level systemd `llama-server` (no sudo) — `~/.config/systemd/user/llama-server.service` — llama.cpp **router mode** (since 2026-11-06): one service knows both models, one resident at a time (`--models-max 1`); a switch purges the old model then loads the new (~40–60s, no service restart)
 - **API:** `http://100.89.219.6:8080/v1/` (OpenAI-compatible; the `model` field is required). **Web UI:** `http://100.89.219.6:8080` — switch models from there (model list → load).
 - **Per-model config:** `model-switching/models.preset.ini` (single source of truth; `[*]` = shared flags) — hot reload: `curl "http://100.89.219.6:8080/models?reload=1"`
-- **Client:** this workstation's opencode (`~/.config/opencode/opencode.json`) points at the API; both models are listed so `/model` switches between them (first request after a switch waits for the ~40–60s load)
+- **Client:** this workstation's opencode (`~/.config/opencode/opencode.json`) points at the API; both models are listed so `/model` switches between them (first request after a switch waits for the ~40–60s load). opencode also runs as a headless server (`opencode-server` user service, Tailscale IP :4096, password-protected) for attaching from the laptop — see `docs/opencode-setup.md`. Workstation (`aidaryl`, where agents run): `docs/workstation.md`
 
 ## Quick commands
 

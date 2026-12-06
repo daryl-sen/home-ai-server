@@ -1,0 +1,17 @@
+[Unit]
+Description=opencode headless server (attach from laptop over Tailscale)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+EnvironmentFile=%h/.config/opencode-server/env
+Environment=PATH=%h/.opencode/bin:%h/.nvm/versions/node/v24.18.0/bin:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+WorkingDirectory=%h/ai-workspace
+# Bind to the Tailscale IP only - this endpoint can run shell commands.
+ExecStart=%h/.opencode/bin/opencode serve --hostname 100.115.147.103 --port 4096
+# Tailscale IP may not exist yet at boot; keep retrying.
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

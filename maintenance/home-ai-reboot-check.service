@@ -1,0 +1,6 @@
+[Unit]
+Description=Reboot after updates if required for GPU inference
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/home-ai-reboot-if-needed

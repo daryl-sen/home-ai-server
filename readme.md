@@ -14,8 +14,11 @@ The repo is the install location (the service reads its config from `~/home-ai-s
 | `model-switching/` | The llama-server service: systemd unit, per-model config (`models.preset.ini`, router mode), one-shot installer. See [`model-switching/README.md`](model-switching/README.md). |
 | `docs/history.md` | Build log + change log: TrueNAS + dual-GPU passthrough, BIOS, VRAM budgeting, CUDA/llama.cpp installs, upgrade and router-migration history. |
 | `docs/opencode-setup.md` | Client config for using the server from opencode (this workstation). |
+| `opencode-server/` | systemd unit for the headless opencode server on the workstation (attach from the laptop). |
+| `docs/workstation.md` | The workstation (`aidaryl`) where coding agents run: what is installed and why, services, maintenance. |
 | `common-commands.md` | Copy-paste commands: service, logs, model status/switching, API. |
 | `personalize.sh` | One-shot placeholder substitution (`<user>`, `<server-ip>`, etc.) so docs and scripts reference your actual values. |
+| `maintenance/` | Optional update-aware reboot timer for NVIDIA driver and kernel updates. See [`maintenance/README.md`](maintenance/README.md). |
 
 ---
 

@@ -1,0 +1,10 @@
+[Unit]
+Description=Check daily after unattended upgrades for a needed reboot
+
+[Timer]
+OnCalendar=*-*-* 08:00:00 UTC
+Persistent=false
+Unit=home-ai-reboot-check.service
+
+[Install]
+WantedBy=timers.target

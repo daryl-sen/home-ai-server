@@ -17,6 +17,7 @@ llama-server --models-dir ~/models
 - The **router** (the service) never touches the GPU. Each model runs in its own child process on a private port; OpenAI-compatible requests are routed by the `model` field.
 - `--models-max 1`: only one model resident at a time (both models don't fit in 32GB VRAM). A request for the unloaded model triggers a load: the loaded model is **purged first**, then the new one loads (~40–60s), and the request waits. A model that is mid-request is never unloaded.
 - `load-on-startup = true` in the 27b preset → 27b auto-loads at boot.
+- The service waits until CUDA detects both GPUs before starting, so a fast user-service startup cannot load the model on CPU while NVIDIA initializes.
 - **Model IDs** are the flat `.gguf` filenames without extension: `Qwen3.8-27B-Q4_K_M`, `Qwen_Qwen3.6-35B-A3B-Q4_K_M`. Requests must send the exact ID (or an alias) — missing/unknown → 400.
 - Per-model flags (ctx, KV cache type, mmproj) live in `models.preset.ini`; shared flags in the `[*]` section. Preset edits apply **without restart**: `curl "http://<server>:8080/models?reload=1"`.
 - Model child processes share the journal with the router.
@@ -25,6 +26,7 @@ llama-server --models-dir ~/models
 ~/home-ai-server/model-switching/
 ├── models.preset.ini        (per-model flags — the single source of truth)
 ├── llama-server.service     (systemd user unit, router mode)
+├── wait-for-cuda.sh         (GPU readiness check at service startup)
 ├── install.sh               (one-shot bootstrap)
 └── README.md
 ```

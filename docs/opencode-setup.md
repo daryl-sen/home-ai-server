@@ -61,3 +61,29 @@ Content (27b currently selected):
 - `/model` takes effect for the current session immediately (the next request uses the selected model; the router loads it if needed).
 - The pre-migration model key was `my-model` (ignored in single-model mode). A temporary preset alias (`my-model`, `llama-cpp/my-model` → 27b) in `model-switching/models.preset.ini` keeps any stale client working until it is removed.
 - Keep `limit.context` at or below the server's pinned `ctx-size` (see `model-switching/models.preset.ini`).
+
+## Remote access: opencode server on the workstation (`aidaryl`)
+
+Running the opencode TUI inside an SSH session breaks clipboard, mouse and scrolling on terminals without OSC 52 (macOS Terminal.app). Instead, opencode runs as a headless server on the workstation and the TUI runs on the laptop:
+
+- **Service:** user systemd unit `opencode-server` (copy in `opencode-server/opencode-server.service`), linger enabled. Runs `opencode serve --hostname 100.115.147.103 --port 4096` from `~/ai-workspace`.
+- **Bound to the Tailscale IP only** — this endpoint executes shell commands. Never bind `0.0.0.0`.
+- **Password:** `~/.config/opencode-server/env` (`OPENCODE_SERVER_PASSWORD=...`, mode 600, not in git). Basic auth, username `opencode`.
+- **Attach from the laptop** (laptop opencode must be the same version as the server). `--dir` is a path **on the workstation**; without it the session opens in the server's working directory `~/ai-workspace` (not a project). Sessions are per project, so `-c` (continue last session) / `-s <id>` apply within the chosen project. Tools, files and sessions stay on the workstation; the TUI (clipboard, mouse, scrolling) is local.
+
+  Laptop helper (macOS zsh, `~/.zshrc`) — `oc <project>` with tab completion of the workstation's projects; the password lives in the macOS Keychain, added once with `security add-generic-password -s opencode-aidaryl -a opencode -w '<password>'`:
+  ```zsh
+  oc() {
+    OPENCODE_SERVER_PASSWORD=$(security find-generic-password -s opencode-aidaryl -w) \
+      opencode attach http://aidaryl:4096 --dir "/home/aidaryl/ai-workspace${1:+/$1}" "${@:2}"
+  }
+  _oc() { compadd -- $(ssh aidaryl 'ls ~/ai-workspace' 2>/dev/null) }
+  compdef _oc oc
+  ```
+  Usage: `oc home-ai-server`, `oc neigh -c` (continue last session).
+- **Manage:** `systemctl --user status|restart opencode-server`, logs `journalctl --user -u opencode-server`.
+
+### Versions
+
+- Pinned to the **OpenCode 1.x** line (1.19.6 as of 2026-12-06). `opencode upgrade` stays on 1.x. OpenCode 2 (`opencode upgrade --major`) changes the config format: `provider` → `providers` (`npm` → `package`, `baseURL` under `settings`), MCP servers move under `mcp.servers`, `tui.json` → `cli.json`, and `serve`/`attach` are replaced by `opencode service` / `--server`. Migrate this file and the service unit before upgrading; backup of the 1.18 install: `~/.opencode.bak-1.18.34`, `~/.config/opencode.bak-1.18.34`.
+- After upgrading, `systemctl --user restart opencode-server` and upgrade the laptop to the same version.

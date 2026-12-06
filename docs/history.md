@@ -12,6 +12,19 @@ Self-hosted LLM inference server running llama.cpp inside a Ubuntu VM on TrueNAS
 
 ## Upgrade Log
 
+### 2026-12-06 — Workstation (`aidaryl`) cleanup + opencode server
+
+- opencode 1.18.34 → 1.19.6 (latest 1.x). The built-in `opencode upgrade` failed because 2.x needs `opencode upgrade --major`; OpenCode 2 changes the config format (see `docs/opencode-setup.md` → Versions), so it was deferred.
+- New `opencode-server` user service (Tailscale IP :4096, password-protected): the laptop runs the TUI via `opencode attach`, fixing clipboard/mouse problems of running the TUI over SSH in macOS Terminal.app (no OSC 52 support).
+- Removed the standalone `claude` CLI (`~/.local/bin/claude`, `~/.local/share/claude`, 922 MB) and the `autoclaude`/`autocodex` aliases — Claude and Codex are now used through their desktop apps' remote-SSH mode. Kept the npm `@openai/codex` install: the Codex app runs `codex app-server` from it.
+- Cleared npm cache (1.2 GB → 51 MB); user applied 143 apt updates and rebooted (kernel 6.8.0-142 → 6.8.0-155). All services verified after reboot.
+- Workstation reference: `docs/workstation.md`.
+
+### 2026-12-04 — GPU-readiness wait + update-aware reboot timer (`local-ai`)
+
+- `model-switching/wait-for-cuda.sh` (`ExecStartPre` of `llama-server`): after a reboot the user service could start before NVIDIA initialized and load the model on CPU; the service now waits (up to 120 s) until CUDA reports both GPUs.
+- `maintenance/`: system timer `home-ai-reboot-check` (daily 08:00 UTC) reboots the VM when `/run/reboot-required` exists or the loaded NVIDIA kernel module differs from the installed one (unattended upgrades replacing NVIDIA userspace otherwise break CUDA → CPU fallback). Installed and verified running 2026-12-06.
+
 ### 2026-11-05 — llama.cpp b10819 (2026-09-05) → v0.9.0 (b12110, commit `cd959bae9`)
 
 Upgraded the llama.cpp build on the AI server (`local-ai`). The old build was ~2 months / 1,307 commits behind, spanning two releases (v0.8.0, v0.9.0).
@@ -499,6 +512,8 @@ This file is a build log and reference — **not the source of truth**. For curr
 | `~/llama.cpp/build/bin/` | Compiled binaries |
 | `~/models/` | GGUF model files and vision projectors |
 | `README.md` (root) | Overview of the repo |
+| `docs/workstation.md` | The workstation (`aidaryl`) where agents run: tools, services, maintenance |
+| `maintenance/` | Update-aware reboot timer for the inference VM |
 
 ## Relevant Documentation
 
