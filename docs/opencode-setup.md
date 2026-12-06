@@ -81,6 +81,7 @@ Running the opencode TUI inside an SSH session breaks clipboard, mouse and scrol
   compdef _oc oc
   ```
   Usage: `oc home-ai-server`, `oc neigh -c` (continue last session).
+- **Browser:** the same server serves the web UI at `http://aidaryl:4096` (or `http://100.115.147.103:4096`) — log in as `opencode` with the server password. Pick the project inside the UI. Works from any Tailscale device, including the phone. No separate `opencode web` process is needed.
 - **Manage:** `systemctl --user status|restart opencode-server`, logs `journalctl --user -u opencode-server`.
 
 ### Versions
