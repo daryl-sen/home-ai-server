@@ -31,4 +31,5 @@ Headless Ubuntu 24.04 machine on the home network + Tailscale (`100.115.147.103`
 ## Backups / rollback points
 
 - `~/.opencode.bak-1.18.34`, `~/.config/opencode.bak-1.18.34` — pre-upgrade opencode (2026-12-06)
+- `~/.config/opencode/opencode.json.bak-2026-12-06` — before adding thinking-effort variants
 - `~/.bashrc.bak-2026-12-06` — before removing the `autoclaude`/`autocodex` aliases

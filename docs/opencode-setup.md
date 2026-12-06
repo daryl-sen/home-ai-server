@@ -4,7 +4,7 @@ Config file: `~/.config/opencode/opencode.json`
 
 The server runs in llama.cpp **router mode**, so the model keys must be the exact model IDs (filenames without `.gguf`). Both models are listed, so you can switch between them with opencode's `/model` command — the router auto-loads the selected model on the next request (with `--models-max 1` that purges the other model first; expect a ~40–60s wait on the first request after switching).
 
-Content (27b currently selected):
+Content (as of 2026-12-06):
 
 ```json
 {
@@ -25,8 +25,28 @@ Content (27b currently selected):
             "output": 8192
           },
           "modalities": {
-            "input": ["text", "image"],
-            "output": ["text"]
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "reasoning": true,
+          "variants": {
+            "off": {
+              "reasoningEffort": "none"
+            },
+            "low": {
+              "reasoningEffort": "low"
+            },
+            "medium": {
+              "reasoningEffort": "medium"
+            },
+            "xhigh": {
+              "reasoningEffort": "xhigh"
+            }
           }
         },
         "Qwen_Qwen3.6-35B-A3B-Q4_K_M": {
@@ -37,8 +57,19 @@ Content (27b currently selected):
             "output": 8192
           },
           "modalities": {
-            "input": ["text", "image"],
-            "output": ["text"]
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "reasoning": true,
+          "variants": {
+            "off": {
+              "reasoningEffort": "none"
+            }
           }
         }
       }
@@ -47,7 +78,11 @@ Content (27b currently selected):
   "mcp": {
     "searxng": {
       "type": "local",
-      "command": ["npx", "-y", "mcp-searxng"],
+      "command": [
+        "npx",
+        "-y",
+        "mcp-searxng"
+      ],
       "environment": {
         "SEARXNG_URL": "http://home-server.goblin-stairs.ts.net:30053"
       }
@@ -61,6 +96,17 @@ Content (27b currently selected):
 - `/model` takes effect for the current session immediately (the next request uses the selected model; the router loads it if needed).
 - The pre-migration model key was `my-model` (ignored in single-model mode). A temporary preset alias (`my-model`, `llama-cpp/my-model` → 27b) in `model-switching/models.preset.ini` keeps any stale client working until it is removed.
 - Keep `limit.context` at or below the server's pinned `ctx-size` (see `model-switching/models.preset.ini`).
+
+## Thinking effort (variants)
+
+Each model defines `variants` that send `reasoning_effort` to llama.cpp. Pick one with the **"Cycle thinking effort"** button by the prompt box (web UI) or **Ctrl+T** (TUI); `opencode run --variant <name>` on the CLI. "Default" = no variant.
+
+| Model | Variants | What they do |
+|-------|----------|--------------|
+| 27b | `off`, `low`, `medium`, `xhigh` (default = `xhigh`) | The 27b chat template supports `reasoning_effort` (`/props` → `reasoning_effort_levels: [low, medium, xhigh]`). It is a **system-prompt hint**, not a token budget: `xhigh` = "think carefully, validate assumptions…", `low` = "keep thinking brief", `medium` = no instruction. |
+| 35b | `off` (default = thinking on) | The 35b template has no effort levels (`reasoning_effort_levels: []`), only `enable_thinking`. |
+
+`off` sends `reasoning_effort: "none"`, which llama.cpp turns into thinking disabled — works on both (verified: 35b output 51 → 4 tokens). Check a model's levels: `curl -s "http://100.89.219.6:8080/props?model=<id>" | jq .chat_template_caps.reasoning_effort_levels`. Don't add levels a template doesn't list — the 27b template raises an error on unknown values.
 
 ## Remote access: opencode server on the workstation (`aidaryl`)
 

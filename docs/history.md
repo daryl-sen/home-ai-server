@@ -19,6 +19,7 @@ Self-hosted LLM inference server running llama.cpp inside a Ubuntu VM on TrueNAS
 - Removed the standalone `claude` CLI (`~/.local/bin/claude`, `~/.local/share/claude`, 922 MB) and the `autoclaude`/`autocodex` aliases — Claude and Codex are now used through their desktop apps' remote-SSH mode. Kept the npm `@openai/codex` install: the Codex app runs `codex app-server` from it.
 - Cleared npm cache (1.2 GB → 51 MB); user applied 143 apt updates and rebooted (kernel 6.8.0-142 → 6.8.0-155). All services verified after reboot.
 - Web UI served over HTTPS via Tailscale Serve (`https://aidaryl.goblin-stairs.ts.net`): over plain HTTP the web app lacks `crypto.subtle`, so image attachments silently failed. Verified an image round-trip to the 27b model.
+- Thinking-effort variants in `~/.config/opencode/opencode.json` (27b: off/low/medium/xhigh, 35b: off) → effort picker in opencode. Removed the empty `opencode.jsonc` stub.
 - Workstation reference: `docs/workstation.md`.
 
 ### 2026-12-04 — GPU-readiness wait + update-aware reboot timer (`local-ai`)
