@@ -28,8 +28,21 @@ Headless Ubuntu 24.04 machine on the home network + Tailscale (`100.115.147.103`
   df -h /; apt list --upgradable 2>/dev/null | wc -l; ls /var/run/reboot-required 2>/dev/null
   ```
 
+## Renaming or moving a project folder
+
+opencode keys a project by its git root commit but stores the folder path. After renaming a folder under `~/ai-workspace`, the web UI shows **"Failed to list files — Unexpected server error"** (log: `FileSystem.realPath … ENOENT`). Repoint the stored path (stop the server first; back up `~/.local/share/opencode/opencode.db*`; run each statement separately — `opencode db` only executes the first one):
+
+```bash
+systemctl --user stop opencode-server
+opencode db "update project set worktree='<NEW>' where worktree='<OLD>';"
+opencode db "update session set directory='<NEW>' where directory='<OLD>';"
+systemctl --user start opencode-server
+```
+Check for any other stale paths: `opencode db "select distinct directory from session union select worktree from project;"` and confirm each exists.
+
 ## Backups / rollback points
 
 - `~/.opencode.bak-1.18.34`, `~/.config/opencode.bak-1.18.34` — pre-upgrade opencode (2026-12-06)
 - `~/.config/opencode/opencode.json.bak-2026-12-06` — before adding thinking-effort variants
+- `~/.local/share/opencode/opencode.db*.bak-2026-12-06` — before repointing `opencode-assistant-template` → `assistant-template`
 - `~/.bashrc.bak-2026-12-06` — before removing the `autoclaude`/`autocodex` aliases
