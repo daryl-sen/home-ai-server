@@ -81,7 +81,13 @@ Running the opencode TUI inside an SSH session breaks clipboard, mouse and scrol
   compdef _oc oc
   ```
   Usage: `oc home-ai-server`, `oc neigh -c` (continue last session).
-- **Browser:** the same server serves the web UI at `http://aidaryl:4096` (or `http://100.115.147.103:4096`) — log in as `opencode` with the server password. Pick the project inside the UI. Works from any Tailscale device, including the phone. No separate `opencode web` process is needed.
+- **Browser (web UI):** **`https://aidaryl.goblin-stairs.ts.net`** — log in as `opencode` with the server password, pick the project in the UI. Any Tailscale device, including the phone. No separate `opencode web` process needed.
+  - Must be **HTTPS**: the web app uses `crypto.subtle` (image attachments are hashed with SHA-256), which browsers only expose on HTTPS or `localhost`. Over plain `http://aidaryl:4096` image uploads silently do nothing.
+  - HTTPS comes from Tailscale Serve (tailnet-only, real Let's Encrypt cert, persists across reboots), set up once with sudo:
+    ```bash
+    sudo tailscale serve --bg http://100.115.147.103:4096
+    ```
+    Check with `tailscale serve status`; remove with `sudo tailscale serve --https=443 off`. Never use `tailscale funnel` here (that exposes it to the internet).
 - **Manage:** `systemctl --user status|restart opencode-server`, logs `journalctl --user -u opencode-server`.
 
 ### Versions

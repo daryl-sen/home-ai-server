@@ -13,6 +13,7 @@ Headless Ubuntu 24.04 machine on the home network + Tailscale (`100.115.147.103`
 ## Services (user systemd, linger enabled)
 
 - `opencode-server` — `opencode serve` on the Tailscale IP :4096, password in `~/.config/opencode-server/env`. Unit: [`../opencode-server/opencode-server.service`](../opencode-server/opencode-server.service).
+- Tailscale Serve: `https://aidaryl.goblin-stairs.ts.net` → `http://100.115.147.103:4096` (opencode web UI over HTTPS; tailnet-only).
 - Syncthing listens on `*:8384` (GUI) and `*:22000` (sync) — all interfaces, LAN-reachable.
 
 ## Maintenance
