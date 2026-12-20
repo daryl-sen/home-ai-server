@@ -4,7 +4,9 @@ Config file: `~/.config/opencode/opencode.json`
 
 The server runs in llama.cpp **router mode**, so the model keys must be the exact model IDs (filenames without `.gguf`). Both models are listed, so you can switch between them with opencode's `/model` command — the router auto-loads the selected model on the next request (with `--models-max 1` that purges the other model first; expect a ~40–60s wait on the first request after switching).
 
-Content (as of 2026-12-06):
+Since 2026-12-20 the server requires an API key. opencode reads it from `~/.config/llama-server/api-key` (a copy of the server's key file, mode 600) via `{file:...}`, so the key never appears in the config. After changing it, `systemctl --user restart opencode-server`.
+
+Content (as of 2026-12-20):
 
 ```json
 {
@@ -14,7 +16,8 @@ Content (as of 2026-12-06):
       "npm": "@ai-sdk/openai-compatible",
       "name": "llama.cpp (local)",
       "options": {
-        "baseURL": "http://100.89.219.6:8080/v1"
+        "baseURL": "http://100.89.219.6:8080/v1",
+        "apiKey": "{file:~/.config/llama-server/api-key}"
       },
       "models": {
         "Qwen3.8-27B-Q4_K_M": {

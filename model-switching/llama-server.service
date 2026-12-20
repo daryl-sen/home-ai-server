@@ -11,6 +11,7 @@ ExecStart=%h/llama.cpp/build/bin/llama-server \
     --models-max 1 \
     --host 0.0.0.0 \
     --port 8080 \
+    --api-key-file %h/.config/llama-server/api-key \
     --webui-mcp-proxy
 Restart=on-failure
 RestartSec=10

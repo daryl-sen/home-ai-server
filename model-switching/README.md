@@ -11,15 +11,18 @@ A user-level systemd service (`llama-server`, user `daryl`, no sudo):
 ```
 llama-server --models-dir ~/models
              --models-preset ~/home-ai-server/model-switching/models.preset.ini
-             --models-max 1 --host 0.0.0.0 --port 8080 --webui-mcp-proxy
+             --models-max 1 --host 0.0.0.0 --port 8080
+             --api-key-file ~/.config/llama-server/api-key --webui-mcp-proxy
 ```
+
+- **API key** (since 2026-12-20, llama.cpp v1.2.0): every request except `/health` and the web-UI files needs `Authorization: Bearer <key>`. The key file (`~/.config/llama-server/api-key`, mode 600) lives outside the repo; clients keep a copy at the same path. v1.2.0 refuses to start `--webui-mcp-proxy` on a non-loopback address without a key.
 
 - The **router** (the service) never touches the GPU. Each model runs in its own child process on a private port; OpenAI-compatible requests are routed by the `model` field.
 - `--models-max 1`: only one model resident at a time (both models don't fit in 32GB VRAM). A request for the unloaded model triggers a load: the loaded model is **purged first**, then the new one loads (~40–60s), and the request waits. A model that is mid-request is never unloaded.
 - `load-on-startup = true` in the 27b preset → 27b auto-loads at boot.
 - The service waits until CUDA detects both GPUs before starting, so a fast user-service startup cannot load the model on CPU while NVIDIA initializes.
 - **Model IDs** are the flat `.gguf` filenames without extension: `Qwen3.8-27B-Q4_K_M`, `Qwen_Qwen3.6-35B-A3B-Q4_K_M`. Requests must send the exact ID (or an alias) — missing/unknown → 400.
-- Per-model flags (ctx, KV cache type, mmproj) live in `models.preset.ini`; shared flags in the `[*]` section. Preset edits apply **without restart**: `curl "http://<server>:8080/models?reload=1"`.
+- Per-model flags (ctx, KV cache type, mmproj) live in `models.preset.ini`; shared flags in the `[*]` section. Preset edits apply **without restart**: `curl -H "Authorization: Bearer $K" "http://<server>:8080/models?reload=1"`.
 - Model child processes share the journal with the router.
 
 ```
@@ -38,13 +41,15 @@ Use the **built-in web UI**: open `http://<server>:8080`, pick the model from th
 From the command line (equivalent):
 
 ```bash
+K=$(head -1 ~/.config/llama-server/api-key)
+
 # status
-curl -s http://<server>:8080/models | jq -r '.data[] | .id + "  [" + .status.value + "]"'
+curl -s -H "Authorization: Bearer $K" http://<server>:8080/models | jq -r '.data[] | .id + "  [" + .status.value + "]"'
 
 # load / unload
-curl -s -X POST http://<server>:8080/models/load  -H 'Content-Type: application/json' \
+curl -s -X POST http://<server>:8080/models/load  -H "Authorization: Bearer $K" -H 'Content-Type: application/json' \
      -d '{"model":"Qwen_Qwen3.6-35B-A3B-Q4_K_M"}'
-curl -s -X POST http://<server>:8080/models/unload -H 'Content-Type: application/json' \
+curl -s -X POST http://<server>:8080/models/unload -H "Authorization: Bearer $K" -H 'Content-Type: application/json' \
      -d '{"model":"Qwen3.8-27B-Q4_K_M"}'
 ```
 
@@ -53,7 +58,7 @@ Note: a client that keeps sending the other model's name re-triggers a load of t
 ## Changing per-model flags / adding a model
 
 1. Edit `models.preset.ini` (per-model section, or `[*]` for shared flags). Keys are CLI argument names (`ctx-size`, `cache-type-k`, `mmproj`, `ngl`, `flash-attn`, ...). Unknown keys are a hard error.
-2. Apply without restart: `curl "http://<server>:8080/models?reload=1"`.
+2. Apply without restart: `curl -H "Authorization: Bearer $K" "http://<server>:8080/models?reload=1"`.
 3. New model: drop the `.gguf` flat into `~/models/`, add a section named exactly after the filename (without `.gguf`), then `?reload=1`.
 
 Notes:
@@ -74,7 +79,7 @@ Then:
 ~/home-ai-server/model-switching/install.sh
 ```
 
-`install.sh` does: copies `llama-server.service` into `~/.config/systemd/user/`, runs `sudo loginctl enable-linger $USER` (one-time, so the service starts at boot without login), and enables + starts the service — 27b loads automatically.
+`install.sh` does: generates the API key file if missing (copy it to each client), copies `llama-server.service` into `~/.config/systemd/user/`, runs `sudo loginctl enable-linger $USER` (one-time, so the service starts at boot without login), and enables + starts the service — 27b loads automatically.
 
 For the full from-scratch server build (TrueNAS VM, GPU passthrough, BIOS, CUDA, llama.cpp): [`docs/history.md`](../docs/history.md).
 
@@ -109,6 +114,6 @@ systemctl --user daemon-reload && systemctl --user restart llama-server
 
 ## Caveats
 
-- The router listens on `0.0.0.0` with no API key (LAN/Tailscale only). llama.cpp warns "router mode enabled — do not expose to untrusted environments"; set `--api-key` if you ever expose it publicly.
+- The router listens on `0.0.0.0` behind the API key (still LAN/Tailscale only — the key travels over plain HTTP). llama.cpp warns "router mode enabled — do not expose to untrusted environments".
 - **Temporary aliases:** the 27b preset carries `alias = my-model,llama-cpp/my-model` so pre-migration clients (which send `my-model`) keep working. Remove that line + `?reload=1` once all clients use the canonical model IDs.
 - `?reload=1` unloads and reloads any model whose preset changed — brief unavailability for that model.

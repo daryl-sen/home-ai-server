@@ -12,6 +12,28 @@ Self-hosted LLM inference server running llama.cpp inside a Ubuntu VM on TrueNAS
 
 ## Upgrade Log
 
+### 2026-12-20 — llama.cpp v0.9.0 → v1.2.0 (b13368, commit `7b923e60a`) + API key
+
+**How:** same safe-upgrade pattern as v0.9.0 (below): `cp -a ~/llama.cpp/build/bin ~/llama-server-bin-backup-pre-v120` (459M) → `git fetch --tags && git checkout v1.2.0` (tag `b13368` is the same commit) → `cmake -S . -B build && cmake --build build --config Release -j8` (~15 min) → detached swap `~/upgrade-v120.sh` (copy of `upgrade-v090.sh`, plus it now also waits for the boot-default 27b to reach `loaded`, since in router mode `/health` is ok before any model loads).
+
+**First swap failed → auto-rollback worked.** v1.2.0 adds a hard startup check: server tools / MCP servers / `--webui-mcp-proxy` on a non-loopback address **without an API key** → `exit 1` (`set --api-key, bind to 127.0.0.1, or pass --allow-unauthenticated-tools`). systemd crash-looped; after 8 min the script restored the v0.9.0 binaries. (The restore overwrote the v1.2.0 binaries in `build/bin`; `cmake --build` relinked them in ~1 min from the kept objects.)
+
+**Fix — API key (chosen over `--allow-unauthenticated-tools` and dropping the MCP proxy):**
+
+- Key: `openssl rand -hex 32` in `~/.config/llama-server/api-key` (mode 600) on the server **and** the workstation — same path, never in the repo. `model-switching/install.sh` generates one if missing.
+- Unit: `--api-key-file %h/.config/llama-server/api-key` (old unit: `~/.llama-server.service.pre-apikey.bak`).
+- opencode: `"apiKey": "{file:~/.config/llama-server/api-key}"` in the provider options, then `systemctl --user restart opencode-server` (old config: `~/.config/opencode/opencode.json.pre-apikey.bak`).
+- Public without key: only `/health`, `/v1/health` and the web-UI files. `/models`, `/v1/*`, load/unload, `?reload=1` all need `Authorization: Bearer <key>` (or `X-Api-Key`). The web UI prompts for the key once per browser.
+- Preflight before the second swap: a test router on :8099 bound to 0.0.0.0 with the key file and a no-load preset → health 200, `/v1/models` 401 without key / 200 with it.
+
+**Result:** second swap 10 s downtime. Verified: 27b, `my-model` alias and 35b all answer chat (35b switch 63 s), image input on 35b, 401 without key, web UI served, `opencode run` through the key file. VRAM with 35b loaded unchanged (GPU0 13.7 GiB / GPU1 12.0 GiB).
+
+**Gotcha — `pgrep -f` / `pkill -f` self-match:** a pattern that appears in your own `ssh '...'` command line matches that shell. `pkill -f "port 8099"` killed the session running it, and a leftover `while pgrep -f "cmake --build"` loop (which also contained `llama.cpp/build/bin/llama-server`) delayed the swap script's `stop_svc` by 60 s until its `pkill -9` killed it. Kill by PID (`$!`).
+
+**Qwen4-35B-A3B — deferred.** Planned for this session, not added. The only official GGUF is `ggml-org/Qwen4-35B-A3B-GGUF` (the Qwen org publishes safetensors/FP8 only). Its Q4_K_M is 3 split parts, 32.90 GB (30.6 GiB) in total, last changed 2026-12-04. Only the separate MTP sidecars (`mtp-*.gguf`) were updated on 2026-12-07; the main model was converted with `--no-mtp`. Required: GGUFs dated 2026-12-07 or later, so nothing was downloaded. Notes for later: the model card says the ~20B-param PLE n-gram table (IQ4_NL) is lazy-loaded from disk (`--lazy-mode auto`), so resident weights should be well below the file size. It needs `qwen4_moe` support (llama.cpp PR #33626). The mmproj is `mmproj-Qwen4-35B-A3B-Q8_0.gguf` (614 MB).
+
+**Rollback:** `systemctl --user stop llama-server; rm -rf ~/llama.cpp/build/bin; cp -a ~/llama-server-bin-backup-pre-v120 ~/llama.cpp/build/bin; systemctl --user start llama-server` — the current unit (with `--api-key-file`) works with v0.9.0 too.
+
 ### 2026-12-06 — Workstation (`aidaryl`) cleanup + opencode server
 
 - opencode 1.18.34 → 1.19.6 (latest 1.x). The built-in `opencode upgrade` failed because 2.x needs `opencode upgrade --major`; OpenCode 2 changes the config format (see `docs/opencode-setup.md` → Versions), so it was deferred.
@@ -370,7 +392,7 @@ curl http://<VM-IP>:8080/v1/chat/completions \
 ```python
 from openai import OpenAI
 
-client = OpenAI(base_url="http://<VM-IP>:8080/v1", api_key="unused")
+client = OpenAI(base_url="http://<VM-IP>:8080/v1", api_key="<contents of ~/.config/llama-server/api-key>")
 
 response = client.chat.completions.create(
     model="qwen3.6-35b-a3b",  # model name is ignored, uses whatever is loaded

@@ -3,6 +3,15 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+# 0. API key (required since llama.cpp v1.2.0: --webui-mcp-proxy on a non-loopback
+#    address refuses to start without one). Kept out of the repo; copy the same
+#    file to every client machine (opencode reads it via {file:...}).
+KEYFILE="$HOME/.config/llama-server/api-key"
+if [[ ! -s "$KEYFILE" ]]; then
+    (umask 077; mkdir -p "$(dirname "$KEYFILE")"; openssl rand -hex 32 > "$KEYFILE")
+    echo "Generated API key in $KEYFILE - copy it to clients."
+fi
+
 # 1. Install the user systemd unit (router mode — 27b auto-loads via preset)
 mkdir -p "$HOME/.config/systemd/user"
 cp "$ROOT/llama-server.service" "$HOME/.config/systemd/user/llama-server.service"
