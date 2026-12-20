@@ -36,7 +36,7 @@ Qwen3 models are thinking models — small `max_tokens` is consumed by reasoning
 
 ## Gotchas
 
-- Requests **must** send the exact model ID (missing/unknown → 400). Temporary aliases `my-model`/`llama-cpp/my-model` → 27b exist for pre-migration clients; remove from the preset once unused.
+- Requests **must** send the exact model ID (missing/unknown → 400). No aliases (the temporary `my-model` → 27b alias was removed 2026-12-20).
 - A client that keeps sending the other model's name re-triggers a load of it on its next request (purges the currently loaded model).
 - Qwen4 VRAM is tight (≈1.0–1.5 GiB free per GPU at peak): its preset needs q8_0 KV + `tensor-split = 52,48` for the MTP draft context to fit — with f16 KV the load fails (`failed to create MTP context`, OOM on GPU 1). Its 11.5 GB n-gram table (part 2) is read from disk on demand, not loaded into VRAM/RAM.
 - New models: download only from official orgs (or vetted exceptions), into a staging folder, then check sha256 vs the HF API + `model-switching/gguf_vet.py` (template dump, trailing bytes) before touching the preset — procedure in `docs/history.md` (2026-12-20 Qwen4 entry).

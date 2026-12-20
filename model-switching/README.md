@@ -21,7 +21,7 @@ llama-server --models-dir ~/models
 - `--models-max 1`: only one model resident at a time (both models don't fit in 32GB VRAM). A request for the unloaded model triggers a load: the loaded model is **purged first**, then the new one loads (~40–60s), and the request waits. A model that is mid-request is never unloaded.
 - `load-on-startup = true` in the Qwen4 preset → `Qwen4-35B-A3B-UD-Q4_K_XL` auto-loads at boot (27b until 2026-12-20).
 - The service waits until CUDA detects both GPUs before starting, so a fast user-service startup cannot load the model on CPU while NVIDIA initializes.
-- **Model IDs** are the flat `.gguf` filenames without extension (`Qwen3.8-27B-Q4_K_M`, `Qwen_Qwen3.6-35B-A3B-Q4_K_M`), or the **folder name** for a model in a subfolder (`Qwen4-35B-A3B-UD-Q4_K_XL`). Split GGUFs must go in a subfolder — flat, every part would be listed as its own model; in a subfolder the router loads the `-00001-of-` shard and auto-detects an `mmproj*.gguf` beside it. Requests must send the exact ID (or an alias) — missing/unknown → 400.
+- **Model IDs** are the flat `.gguf` filenames without extension (`Qwen3.8-27B-Q4_K_M`, `Qwen_Qwen3.6-35B-A3B-Q4_K_M`), or the **folder name** for a model in a subfolder (`Qwen4-35B-A3B-UD-Q4_K_XL`). Split GGUFs must go in a subfolder — flat, every part would be listed as its own model; in a subfolder the router loads the `-00001-of-` shard and auto-detects an `mmproj*.gguf` beside it. Requests must send the exact ID — missing/unknown → 400 (no aliases are configured).
 - Per-model flags (ctx, KV cache type, mmproj) live in `models.preset.ini`; shared flags in the `[*]` section. Preset edits apply **without restart**: `curl -H "Authorization: Bearer $K" "http://<server>:8080/models?reload=1"`.
 - Model child processes share the journal with the router.
 
@@ -116,5 +116,5 @@ systemctl --user daemon-reload && systemctl --user restart llama-server
 ## Caveats
 
 - The router listens on `0.0.0.0` behind the API key (still LAN/Tailscale only — the key travels over plain HTTP). llama.cpp warns "router mode enabled — do not expose to untrusted environments".
-- **Temporary aliases:** the 27b preset carries `alias = my-model,llama-cpp/my-model` so pre-migration clients (which send `my-model`) keep working. Remove that line + `?reload=1` once all clients use the canonical model IDs.
+- The temporary `my-model` / `llama-cpp/my-model` → 27b alias for pre-migration clients was removed on 2026-12-20; those names now get a 400. To add an alias, put `alias = a,b` in a model's section and run `?reload=1`.
 - `?reload=1` unloads and reloads any model whose preset changed — brief unavailability for that model.

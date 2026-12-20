@@ -99,7 +99,7 @@ Content (as of 2026-12-20, Qwen4 entry omitted):
 ## Notes
 
 - `/model` takes effect for the current session immediately (the next request uses the selected model; the router loads it if needed).
-- The pre-migration model key was `my-model` (ignored in single-model mode). A temporary preset alias (`my-model`, `llama-cpp/my-model` → 27b) in `model-switching/models.preset.ini` keeps any stale client working until it is removed.
+- The pre-migration model key was `my-model` (ignored in single-model mode). A temporary preset alias (`my-model`, `llama-cpp/my-model` → 27b) kept stale clients working until it was removed on 2026-12-20; a client still sending `my-model` now gets a 400.
 - Keep `limit.context` at or below the server's pinned `ctx-size` (see `model-switching/models.preset.ini`).
 
 ## Thinking effort (variants)
