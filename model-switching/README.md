@@ -19,7 +19,7 @@ llama-server --models-dir ~/models
 
 - The **router** (the service) never touches the GPU. Each model runs in its own child process on a private port; OpenAI-compatible requests are routed by the `model` field.
 - `--models-max 1`: only one model resident at a time (both models don't fit in 32GB VRAM). A request for the unloaded model triggers a load: the loaded model is **purged first**, then the new one loads (~40–60s), and the request waits. A model that is mid-request is never unloaded.
-- `load-on-startup = true` in the 27b preset → 27b auto-loads at boot.
+- `load-on-startup = true` in the Qwen4 preset → `Qwen4-35B-A3B-UD-Q4_K_XL` auto-loads at boot (27b until 2026-12-20).
 - The service waits until CUDA detects both GPUs before starting, so a fast user-service startup cannot load the model on CPU while NVIDIA initializes.
 - **Model IDs** are the flat `.gguf` filenames without extension (`Qwen3.8-27B-Q4_K_M`, `Qwen_Qwen3.6-35B-A3B-Q4_K_M`), or the **folder name** for a model in a subfolder (`Qwen4-35B-A3B-UD-Q4_K_XL`). Split GGUFs must go in a subfolder — flat, every part would be listed as its own model; in a subfolder the router loads the `-00001-of-` shard and auto-detects an `mmproj*.gguf` beside it. Requests must send the exact ID (or an alias) — missing/unknown → 400.
 - Per-model flags (ctx, KV cache type, mmproj) live in `models.preset.ini`; shared flags in the `[*]` section. Preset edits apply **without restart**: `curl -H "Authorization: Bearer $K" "http://<server>:8080/models?reload=1"`.
@@ -80,7 +80,7 @@ Then:
 ~/home-ai-server/model-switching/install.sh
 ```
 
-`install.sh` does: generates the API key file if missing (copy it to each client), copies `llama-server.service` into `~/.config/systemd/user/`, runs `sudo loginctl enable-linger $USER` (one-time, so the service starts at boot without login), and enables + starts the service — 27b loads automatically.
+`install.sh` does: generates the API key file if missing (copy it to each client), copies `llama-server.service` into `~/.config/systemd/user/`, runs `sudo loginctl enable-linger $USER` (one-time, so the service starts at boot without login), and enables + starts the service — the boot-default model (Qwen4) loads automatically.
 
 For the full from-scratch server build (TrueNAS VM, GPU passthrough, BIOS, CUDA, llama.cpp): [`docs/history.md`](../docs/history.md).
 
@@ -96,7 +96,7 @@ A crashed model child does **not** take down the router; it is reported in the l
 
 ## Persistence across reboots
 
-- 27b auto-loads via `load-on-startup` (edit the preset to make 35b the boot model instead).
+- Qwen4 auto-loads via `load-on-startup` (move that line to another section to change the boot model; the swap script `~/upgrade-v120.sh` on the server waits for the boot model by ID, so update it too).
 - `loginctl enable-linger` (set during install) makes the user service start at boot.
 
 ## Rollback to pre-router (single-model) mode

@@ -48,6 +48,7 @@ The ggml-org Q4_K_M predates the Dec 7 MTP update (see the entry below), so the 
 - **Vision spike** is small (~+120 MiB above idle): compute buffers are reserved at load. Max image tokens default to 2116 (`--image-max-tokens` up to 4096 would cost more VRAM).
 - **RAM (VM: 32 GiB):** child RSS ~1.5 GB, system "used" peaked at 5.9 GB. The n-gram table is mmap-read on demand (`--lazy-mode auto`, tensors > 4 GiB), so it only takes reclaimable page cache. **32 GiB is enough; no host change needed.** Don't add `n-cpu-moe` without revisiting this: CPU experts would need real RAM.
 - **Reasoning:** the template supports `low` / `high` / `xhigh`; `none` works too (llama.cpp turns it into thinking off). opencode entry added with variants off/low/high/xhigh; tool calls verified (`opencode run` globbed and read a file).
+- **Made the boot default** (same day): `load-on-startup = true` moved from the 27b section to Qwen4. Verified with a service restart (Qwen4 loaded in 16 s from page cache). `~/upgrade-v120.sh` now waits for Qwen4 instead of the 27b.
 - **Router discovery:** split parts lying flat in `~/models` would each be listed as a model, so a split model goes in a subfolder (ID = folder name; the router loads the `-00001-of-` shard and auto-detects the mmproj).
 
 ### 2026-12-20 — llama.cpp v0.9.0 → v1.2.0 (b13368, commit `7b923e60a`) + API key

@@ -12,7 +12,7 @@ if [[ ! -s "$KEYFILE" ]]; then
     echo "Generated API key in $KEYFILE - copy it to clients."
 fi
 
-# 1. Install the user systemd unit (router mode — 27b auto-loads via preset)
+# 1. Install the user systemd unit (router mode — the load-on-startup model in the preset auto-loads)
 mkdir -p "$HOME/.config/systemd/user"
 cp "$ROOT/llama-server.service" "$HOME/.config/systemd/user/llama-server.service"
 
@@ -28,5 +28,5 @@ systemctl --user enable llama-server
 systemctl --user restart llama-server
 
 echo
-echo "Installed. llama-server running in router mode (27b auto-loads at startup)."
+echo "Installed. llama-server running in router mode (boot-default model auto-loads at startup)."
 echo "Switch models from the web UI: http://<server-ip>:8080 (or POST /models/load)"

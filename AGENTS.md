@@ -10,9 +10,9 @@ Context + setup for AI agents that manage a home AI server: `llama.cpp` (router 
 - **OS:** Ubuntu 24.04 VM (TrueNAS) with 2× RTX 4060 Ti 16GB (32GB VRAM total) passed through
 - **llama.cpp:** `~/llama.cpp` (detached HEAD, currently v1.2.0 / b13368, since 2026-12-20), binaries in `~/llama.cpp/build/bin/`
 - **Models:** `~/models/` — single-file models lie flat (model ID = filename without `.gguf`); split models live in a subfolder (model ID = folder name)
-  - 27b: `Qwen3.8-27B-Q4_K_M` (dense, more accurate, boot default)
+  - 27b: `Qwen3.8-27B-Q4_K_M` (dense, more accurate)
   - 35b: `Qwen_Qwen3.6-35B-A3B-Q4_K_M` (MoE, faster)
-  - Qwen4: `Qwen4-35B-A3B-UD-Q4_K_XL` (MoE, newest; Unsloth quant in `~/models/Qwen4-35B-A3B-UD-Q4_K_XL/`, 2 parts + mmproj; built-in MTP speculative decoding → ~90–105 tok/s; added 2026-12-20)
+  - Qwen4: `Qwen4-35B-A3B-UD-Q4_K_XL` (MoE, newest, **boot default** since 2026-12-20; Unsloth quant in `~/models/Qwen4-35B-A3B-UD-Q4_K_XL/`, 2 parts + mmproj; built-in MTP speculative decoding → ~90–105 tok/s; added 2026-12-20)
   - All train at 256K+ context natively; the server runs them pinned lower (see preset) to leave vision headroom
 - **Service:** user-level systemd `llama-server` (no sudo) — `~/.config/systemd/user/llama-server.service` — llama.cpp **router mode** (since 2026-11-06): one service knows both models, one resident at a time (`--models-max 1`); a switch purges the old model then loads the new (~40–60s, no service restart)
 - **API:** `http://100.89.219.6:8080/v1/` (OpenAI-compatible; the `model` field is required). **API key required** (since 2026-12-20): `Authorization: Bearer <key>`, key in `~/.config/llama-server/api-key` on both the server and the workstation (mode 600, never commit it); only `/health` and the web-UI files are public. **Web UI:** `http://100.89.219.6:8080` — asks for the key once per browser; switch models from there (model list → load).

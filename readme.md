@@ -44,7 +44,7 @@ cd ~/home-ai-server
 ./model-switching/install.sh                        # install the systemd service, start llama-server
 ```
 
-That's it — `llama-server` is now running in router mode on port 8080 (27b auto-loads) and will start on boot. Switch models from the web UI (`http://<server-ip>:8080`) or the API (`POST /models/load`).
+That's it — `llama-server` is now running in router mode on port 8080 (Qwen4 auto-loads) and will start on boot. Switch models from the web UI (`http://<server-ip>:8080`) or the API (`POST /models/load`).
 
 For the full from-scratch server build (VM, GPU passthrough, BIOS, CUDA, llama.cpp): [`docs/history.md`](docs/history.md).
 
