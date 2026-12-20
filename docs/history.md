@@ -12,6 +12,44 @@ Self-hosted LLM inference server running llama.cpp inside a Ubuntu VM on TrueNAS
 
 ## Upgrade Log
 
+### 2026-12-20 — Added Qwen4-35B-A3B (Unsloth UD-Q4_K_XL)
+
+The ggml-org Q4_K_M predates the Dec 7 MTP update (see the entry below), so the user approved an exception for Unsloth's quant. Unsloth is a well-known quantizer, but not the Qwen org or ggml-org.
+
+**Source:** `unsloth/Qwen4-35B-A3B-GGUF`, pinned at revision `3260a77d6f04ad2a5b227b1915b6a1d148140fad`. Lookalike repos exist (`SC117/…-abliterated-UD-GGUF`, `…-Uncensored-GGUF`, …), so always check the exact repo ID.
+
+| File (now in `~/models/Qwen4-35B-A3B-UD-Q4_K_XL/`) | Bytes | HF date | sha256 (= HF LFS oid) |
+|---|---|---|---|
+| `Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf` | 24,719,106,144 | 2026-12-07 | `df7f699db92f4950ec820c89925eb40d912ea6a4c3f0388610b37ffe8a9421e6` |
+| `Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf` | 11,520,258,240 | 2026-12-04 | `419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4` |
+| `mmproj-Qwen4-35B-A3B-BF16.gguf` (upstream `mmproj-BF16.gguf`) | 902,822,144 | 2026-12-04 | `db3ccef727493272bd338ca87a3e186caaf5fe442118de1c561f7e07ac15a70e` |
+
+- Part 1 holds the weights and the updated MTP layer (block 40, 6 `nextn` tensors). Part 2 is a single tensor, `per_layer_token_embd` (the PLE n-gram table, IQ4_NL), byte-identical across all Unsloth quants and untouched by the MTP update. The mmproj contains no MTP. Architecture `qwen4exp` is supported by v1.2.0.
+
+**Vetting** (downloads into an empty staging folder; checks run with `python3 -I`):
+
+- sha256 of every file matched the LFS sha256 from `api/models/<repo>/tree/<rev>/…`. The split metadata says 2 parts / 912 tensors, and 911 + 1 were present.
+- `model-switching/gguf_vet.py` (uses the llama.cpp checkout's `gguf-py`). The server has no numpy/pip/venv, so the official numpy 2.5.5 wheel from PyPI was sha256-checked and unzipped into `~/model-vetting/lib`. Results:
+  - **Trailing bytes:** 0 in all 3 files.
+  - **Metadata:** the only URL is `general.repo_url` (Unsloth's HF page).
+  - **Chat template** (11,373 chars, read in full): only message/tool-call formatting; no shell commands, URLs or run-this instructions. The only injected text is "Reasoning effort is set to X." plus the standard tool-format description.
+  - **Template vs official:** the official Qwen repo ships no Jinja template (`chat_template: null`, it uses a Python encoder). Diffed instead against ggml-org's official GGUF (its metadata-only 10.9 MB first part): it differs only in where the `{% generation %}` training-mask markers sit, and renders the same text.
+
+**Config** (`[Qwen4-35B-A3B-UD-Q4_K_XL]` in the preset): `ctx-size 131072`, **q8_0 KV**, `spec-type draft-mtp`, `spec-draft-n-max 2`, **`tensor-split 52,48`**, explicit `mmproj`. Measured (VRAM used, GiB of 16):
+
+| Config | GPU 0 idle / peak | GPU 1 idle / peak | Result |
+|---|---|---|---|
+| f16 KV, no MTP | 14.6 / 14.7 | 14.3 / 14.3 | OK, 62 tok/s (image reply) |
+| f16 KV + MTP | — | — | **load fails**: MTP draft context needs 0.5–1 GB more compute buffer → OOM on GPU 1 |
+| q8_0 KV + MTP, even split | 13.9 / 14.0 | 15.5 / **15.5** | OK but GPU 1 only ~0.47 GiB free |
+| **q8_0 KV + MTP, 52/48 (current)** | 14.4 / 14.5 | 14.9 / 15.0 | peaks with a 1600² image + a 67.7K-token prompt: ~1.5 / ~1.0 GiB free |
+
+- **Speed with MTP:** ~100 tok/s code (draft acceptance ~80%), 89–93 tok/s image replies, ~106 tok/s short answers. Prompt processing 2,800 tok/s at 67.7K tokens (needle-in-haystack answered correctly). Load ~55 s.
+- **Vision spike** is small (~+120 MiB above idle): compute buffers are reserved at load. Max image tokens default to 2116 (`--image-max-tokens` up to 4096 would cost more VRAM).
+- **RAM (VM: 32 GiB):** child RSS ~1.5 GB, system "used" peaked at 5.9 GB. The n-gram table is mmap-read on demand (`--lazy-mode auto`, tensors > 4 GiB), so it only takes reclaimable page cache. **32 GiB is enough; no host change needed.** Don't add `n-cpu-moe` without revisiting this: CPU experts would need real RAM.
+- **Reasoning:** the template supports `low` / `high` / `xhigh`; `none` works too (llama.cpp turns it into thinking off). opencode entry added with variants off/low/high/xhigh; tool calls verified (`opencode run` globbed and read a file).
+- **Router discovery:** split parts lying flat in `~/models` would each be listed as a model, so a split model goes in a subfolder (ID = folder name; the router loads the `-00001-of-` shard and auto-detects the mmproj).
+
 ### 2026-12-20 — llama.cpp v0.9.0 → v1.2.0 (b13368, commit `7b923e60a`) + API key
 
 **How:** same safe-upgrade pattern as v0.9.0 (below): `cp -a ~/llama.cpp/build/bin ~/llama-server-bin-backup-pre-v120` (459M) → `git fetch --tags && git checkout v1.2.0` (tag `b13368` is the same commit) → `cmake -S . -B build && cmake --build build --config Release -j8` (~15 min) → detached swap `~/upgrade-v120.sh` (copy of `upgrade-v090.sh`, plus it now also waits for the boot-default 27b to reach `loaded`, since in router mode `/health` is ok before any model loads).
@@ -30,7 +68,7 @@ Self-hosted LLM inference server running llama.cpp inside a Ubuntu VM on TrueNAS
 
 **Gotcha — `pgrep -f` / `pkill -f` self-match:** a pattern that appears in your own `ssh '...'` command line matches that shell. `pkill -f "port 8099"` killed the session running it, and a leftover `while pgrep -f "cmake --build"` loop (which also contained `llama.cpp/build/bin/llama-server`) delayed the swap script's `stop_svc` by 60 s until its `pkill -9` killed it. Kill by PID (`$!`).
 
-**Qwen4-35B-A3B — deferred.** Planned for this session, not added. The only official GGUF is `ggml-org/Qwen4-35B-A3B-GGUF` (the Qwen org publishes safetensors/FP8 only). Its Q4_K_M is 3 split parts, 32.90 GB (30.6 GiB) in total, last changed 2026-12-04. Only the separate MTP sidecars (`mtp-*.gguf`) were updated on 2026-12-07; the main model was converted with `--no-mtp`. Required: GGUFs dated 2026-12-07 or later, so nothing was downloaded. Notes for later: the model card says the ~20B-param PLE n-gram table (IQ4_NL) is lazy-loaded from disk (`--lazy-mode auto`), so resident weights should be well below the file size. It needs `qwen4_moe` support (llama.cpp PR #33626). The mmproj is `mmproj-Qwen4-35B-A3B-Q8_0.gguf` (614 MB).
+**Qwen4-35B-A3B — deferred** (later the same day the Unsloth UD-Q4_K_XL was added instead — see the entry above). The only official GGUF is `ggml-org/Qwen4-35B-A3B-GGUF` (the Qwen org publishes safetensors/FP8 only). Its Q4_K_M is 3 split parts, 32.90 GB (30.6 GiB) in total, last changed 2026-12-04. Only the separate MTP sidecars (`mtp-*.gguf`) were updated on 2026-12-07; the main model was converted with `--no-mtp`. Required: GGUFs dated 2026-12-07 or later, so nothing was downloaded. Notes for later: the model card says the ~20B-param PLE n-gram table (IQ4_NL) is lazy-loaded from disk (`--lazy-mode auto`), so resident weights should be well below the file size. It needs `qwen4_moe` support (llama.cpp PR #33626). The mmproj is `mmproj-Qwen4-35B-A3B-Q8_0.gguf` (614 MB).
 
 **Rollback:** `systemctl --user stop llama-server; rm -rf ~/llama.cpp/build/bin; cp -a ~/llama-server-bin-backup-pre-v120 ~/llama.cpp/build/bin; systemctl --user start llama-server` — the current unit (with `--api-key-file`) works with v0.9.0 too.
 

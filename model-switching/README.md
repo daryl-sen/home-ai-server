@@ -21,7 +21,7 @@ llama-server --models-dir ~/models
 - `--models-max 1`: only one model resident at a time (both models don't fit in 32GB VRAM). A request for the unloaded model triggers a load: the loaded model is **purged first**, then the new one loads (~40–60s), and the request waits. A model that is mid-request is never unloaded.
 - `load-on-startup = true` in the 27b preset → 27b auto-loads at boot.
 - The service waits until CUDA detects both GPUs before starting, so a fast user-service startup cannot load the model on CPU while NVIDIA initializes.
-- **Model IDs** are the flat `.gguf` filenames without extension: `Qwen3.8-27B-Q4_K_M`, `Qwen_Qwen3.6-35B-A3B-Q4_K_M`. Requests must send the exact ID (or an alias) — missing/unknown → 400.
+- **Model IDs** are the flat `.gguf` filenames without extension (`Qwen3.8-27B-Q4_K_M`, `Qwen_Qwen3.6-35B-A3B-Q4_K_M`), or the **folder name** for a model in a subfolder (`Qwen4-35B-A3B-UD-Q4_K_XL`). Split GGUFs must go in a subfolder — flat, every part would be listed as its own model; in a subfolder the router loads the `-00001-of-` shard and auto-detects an `mmproj*.gguf` beside it. Requests must send the exact ID (or an alias) — missing/unknown → 400.
 - Per-model flags (ctx, KV cache type, mmproj) live in `models.preset.ini`; shared flags in the `[*]` section. Preset edits apply **without restart**: `curl -H "Authorization: Bearer $K" "http://<server>:8080/models?reload=1"`.
 - Model child processes share the journal with the router.
 
@@ -30,6 +30,7 @@ llama-server --models-dir ~/models
 ├── models.preset.ini        (per-model flags — the single source of truth)
 ├── llama-server.service     (systemd user unit, router mode)
 ├── wait-for-cuda.sh         (GPU readiness check at service startup)
+├── gguf_vet.py              (pre-install GGUF checks: template, trailing bytes)
 ├── install.sh               (one-shot bootstrap)
 └── README.md
 ```
@@ -59,7 +60,7 @@ Note: a client that keeps sending the other model's name re-triggers a load of t
 
 1. Edit `models.preset.ini` (per-model section, or `[*]` for shared flags). Keys are CLI argument names (`ctx-size`, `cache-type-k`, `mmproj`, `ngl`, `flash-attn`, ...). Unknown keys are a hard error.
 2. Apply without restart: `curl -H "Authorization: Bearer $K" "http://<server>:8080/models?reload=1"`.
-3. New model: drop the `.gguf` flat into `~/models/`, add a section named exactly after the filename (without `.gguf`), then `?reload=1`.
+3. New model: vet it first (sha256 vs the HF API, then `python3 -I gguf_vet.py ~/llama.cpp/gguf-py ~/model-vetting/out <files>` for the chat template and trailing bytes). Then drop a single `.gguf` flat into `~/models/` (or a split model into `~/models/<ID>/`), add a section named exactly after the ID, then `?reload=1`.
 
 Notes:
 - **Context sizes are pinned deliberately** (`ctx-size`): both models train at 256K natively, but the pins (131072 q8_0 KV for 27b, 130000 f16 KV for 35b) leave headroom for the vision encoder on GPU 0, which spikes temporarily on image processing. `--fit` (only active when `ctx-size` is unset) caps at the 256K trained size and only shrinks to fit a 1GiB margin per GPU — it would spend exactly the headroom the pins protect. See the VRAM budget table in `docs/history.md` before raising them.

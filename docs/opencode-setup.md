@@ -6,7 +6,9 @@ The server runs in llama.cpp **router mode**, so the model keys must be the exac
 
 Since 2026-12-20 the server requires an API key. opencode reads it from `~/.config/llama-server/api-key` (a copy of the server's key file, mode 600) via `{file:...}`, so the key never appears in the config. After changing it, `systemctl --user restart opencode-server`.
 
-Content (as of 2026-12-20):
+A third model, `Qwen4-35B-A3B-UD-Q4_K_XL` (added 2026-12-20), is in the live config with the same shape: `"name": "Qwen 4 35B-A3B (MoE, MTP, newest)"`, context 131072, image input, variants `off` (`none`) / `low` / `high` / `xhigh` (its template supports low/high/xhigh; llama.cpp maps `none` to thinking off).
+
+Content (as of 2026-12-20, Qwen4 entry omitted):
 
 ```json
 {
