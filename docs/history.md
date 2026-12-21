@@ -166,7 +166,7 @@ TrueNAS SCALE (ElectricEel-24.10.2.2)
 ├── Isolated GPUs: 2× NVIDIA RTX 4060 Ti 16GB — passed to VM
 └── VM: "AIserver" (Ubuntu Server 24.04 LTS)
     ├── llama-server (systemd service, starts on boot)
-    ├── Model: Qwen 3.6 35B-A3B (Q4_K_M GGUF) + vision mmproj
+    ├── Models (router, one resident): Qwen4 35B-A3B UD-Q4_K_XL (boot default), Qwen 3.8 27B, Qwen 3.6 35B-A3B — all with vision mmproj
     └── OpenAI-compatible API on port 8080
 ```
 
@@ -188,6 +188,8 @@ TrueNAS boots → VM "AIserver" auto-starts → systemd starts `llama-server` �
 | Total VRAM | 32,760 MiB (~32 GB) across both GPUs |
 
 ### VRAM Budget (Qwen 3.6 35B-A3B Q4_K_M + mmproj)
+
+> Original single-model budget. For the current Qwen4 setup (q8_0 KV, MTP, `tensor-split 52,48`) see the "Added Qwen4-35B-A3B" entry in the Upgrade Log above.
 
 The model file is ~19.9 GiB. Model weights use ~20,117 MiB across both GPUs plus ~273 MiB on CPU. The vision projector (mmproj-BF16) adds ~861 MiB to GPU 0, plus a ~248 MiB vision compute buffer.
 

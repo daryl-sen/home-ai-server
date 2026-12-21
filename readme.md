@@ -1,6 +1,6 @@
 # home-ai-server
 
-Context and setup for AI agents that manage a self-hosted LLM inference server: `llama.cpp` (router mode) on a Linux VM with 2× RTX 4060 Ti, serving two Qwen models via an OpenAI-compatible API.
+Context and setup for AI agents that manage a self-hosted LLM inference server: `llama.cpp` (router mode) on a Linux VM with 2× RTX 4060 Ti, serving three Qwen models via an OpenAI-compatible API.
 
 The repo is the install location (the service reads its config from `~/home-ai-server/`) and `docs/history.md` keeps the full build + change log, so an agent handed this repo can maintain the setup, answer questions, make improvements — or rebuild the server from scratch if needed.
 

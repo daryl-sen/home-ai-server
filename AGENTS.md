@@ -2,7 +2,7 @@
 
 ## What this repo is
 
-Context + setup for AI agents that manage a home AI server: `llama.cpp` (router mode) in a Linux VM with 2× RTX 4060 Ti, serving two Qwen models via an OpenAI-compatible API. The goal: an agent handed this repo should be able to perform maintenance, answer questions about the setup, make improvements, and — if needed — rebuild the server from scratch. `docs/history.md` is the build/change log (debugging + from-scratch reference).
+Context + setup for AI agents that manage a home AI server: `llama.cpp` (router mode) in a Linux VM with 2× RTX 4060 Ti, serving three Qwen models via an OpenAI-compatible API. The goal: an agent handed this repo should be able to perform maintenance, answer questions about the setup, make improvements, and — if needed — rebuild the server from scratch. `docs/history.md` is the build/change log (debugging + from-scratch reference).
 
 ## The server
 
@@ -14,10 +14,10 @@ Context + setup for AI agents that manage a home AI server: `llama.cpp` (router 
   - 35b: `Qwen_Qwen3.6-35B-A3B-Q4_K_M` (MoE, faster)
   - Qwen4: `Qwen4-35B-A3B-UD-Q4_K_XL` (MoE, newest, **boot default** since 2026-12-20; Unsloth quant in `~/models/Qwen4-35B-A3B-UD-Q4_K_XL/`, 2 parts + mmproj; built-in MTP speculative decoding → ~90–105 tok/s; added 2026-12-20)
   - All train at 256K+ context natively; the server runs them pinned lower (see preset) to leave vision headroom
-- **Service:** user-level systemd `llama-server` (no sudo) — `~/.config/systemd/user/llama-server.service` — llama.cpp **router mode** (since 2026-11-06): one service knows both models, one resident at a time (`--models-max 1`); a switch purges the old model then loads the new (~40–60s, no service restart)
+- **Service:** user-level systemd `llama-server` (no sudo) — `~/.config/systemd/user/llama-server.service` — llama.cpp **router mode** (since 2026-11-06): one service knows all three models, one resident at a time (`--models-max 1`); a switch purges the old model then loads the new (~40–60s, no service restart)
 - **API:** `http://100.89.219.6:8080/v1/` (OpenAI-compatible; the `model` field is required). **API key required** (since 2026-12-20): `Authorization: Bearer <key>`, key in `~/.config/llama-server/api-key` on both the server and the workstation (mode 600, never commit it); only `/health` and the web-UI files are public. **Web UI:** `http://100.89.219.6:8080` — asks for the key once per browser; switch models from there (model list → load).
 - **Per-model config:** `model-switching/models.preset.ini` (single source of truth; `[*]` = shared flags) — hot reload: `curl -H "Authorization: Bearer $K" "http://100.89.219.6:8080/models?reload=1"`
-- **Client:** this workstation's opencode (`~/.config/opencode/opencode.json`) points at the API; both models are listed so `/model` switches between them (first request after a switch waits for the ~40–60s load). opencode also runs as a headless server (`opencode-server` user service, Tailscale IP :4096, password-protected) for attaching from the laptop — see `docs/opencode-setup.md`. Workstation (`aidaryl`, where agents run): `docs/workstation.md`
+- **Client:** this workstation's opencode (`~/.config/opencode/opencode.json`) points at the API; all three models are listed so `/model` switches between them (first request after a switch waits for the ~40–60s load). opencode also runs as a headless server (`opencode-server` user service, Tailscale IP :4096, password-protected) for attaching from the laptop — see `docs/opencode-setup.md`. Workstation (`aidaryl`, where agents run): `docs/workstation.md`
 
 ## Quick commands
 

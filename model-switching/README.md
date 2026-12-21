@@ -1,6 +1,6 @@
 # llama-server service (llama.cpp router mode)
 
-The AI server runs a single `llama-server` process in llama.cpp **router mode** (since 2026-11-06): one service knows both models, one loaded at a time. Models are loaded on demand via the built-in web UI or the API — no service restart.
+The AI server runs a single `llama-server` process in llama.cpp **router mode** (since 2026-11-06): one service knows all three models, one loaded at a time. Models are loaded on demand via the built-in web UI or the API — no service restart.
 
 The repo is the install location: files are read in place from `~/home-ai-server/model-switching/`.
 
@@ -18,7 +18,7 @@ llama-server --models-dir ~/models
 - **API key** (since 2026-12-20, llama.cpp v1.2.0): every request except `/health` and the web-UI files needs `Authorization: Bearer <key>`. The key file (`~/.config/llama-server/api-key`, mode 600) lives outside the repo; clients keep a copy at the same path. v1.2.0 refuses to start `--webui-mcp-proxy` on a non-loopback address without a key.
 
 - The **router** (the service) never touches the GPU. Each model runs in its own child process on a private port; OpenAI-compatible requests are routed by the `model` field.
-- `--models-max 1`: only one model resident at a time (both models don't fit in 32GB VRAM). A request for the unloaded model triggers a load: the loaded model is **purged first**, then the new one loads (~40–60s), and the request waits. A model that is mid-request is never unloaded.
+- `--models-max 1`: only one model resident at a time (the models don't fit in 32GB VRAM together). A request for the unloaded model triggers a load: the loaded model is **purged first**, then the new one loads (~40–60s), and the request waits. A model that is mid-request is never unloaded.
 - `load-on-startup = true` in the Qwen4 preset → `Qwen4-35B-A3B-UD-Q4_K_XL` auto-loads at boot (27b until 2026-12-20).
 - The service waits until CUDA detects both GPUs before starting, so a fast user-service startup cannot load the model on CPU while NVIDIA initializes.
 - **Model IDs** are the flat `.gguf` filenames without extension (`Qwen3.8-27B-Q4_K_M`, `Qwen_Qwen3.6-35B-A3B-Q4_K_M`), or the **folder name** for a model in a subfolder (`Qwen4-35B-A3B-UD-Q4_K_XL`). Split GGUFs must go in a subfolder — flat, every part would be listed as its own model; in a subfolder the router loads the `-00001-of-` shard and auto-detects an `mmproj*.gguf` beside it. Requests must send the exact ID — missing/unknown → 400 (no aliases are configured).

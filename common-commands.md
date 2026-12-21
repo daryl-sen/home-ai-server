@@ -1,6 +1,6 @@
 # Common commands (run on the AI server — `ssh local-ai`)
 
-The llama server runs as a **user-level** systemd service (`llama-server`, user `daryl`) — no `sudo` needed. It runs in llama.cpp **router mode**: one service knows both models, but only one is loaded at a time (`--models-max 1`).
+The llama server runs as a **user-level** systemd service (`llama-server`, user `daryl`) — no `sudo` needed. It runs in llama.cpp **router mode**: one service knows all three models, but only one is loaded at a time (`--models-max 1`).
 
 ## API key
 

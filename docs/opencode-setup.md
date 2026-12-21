@@ -2,13 +2,13 @@
 
 Config file: `~/.config/opencode/opencode.json`
 
-The server runs in llama.cpp **router mode**, so the model keys must be the exact model IDs (filenames without `.gguf`). Both models are listed, so you can switch between them with opencode's `/model` command — the router auto-loads the selected model on the next request (with `--models-max 1` that purges the other model first; expect a ~40–60s wait on the first request after switching).
+The server runs in llama.cpp **router mode**, so the model keys must be the exact model IDs (filenames without `.gguf`). All three models are listed, so you can switch between them with opencode's `/model` command — the router auto-loads the selected model on the next request (with `--models-max 1` that purges the other model first; expect a ~40–60s wait on the first request after switching).
 
 Since 2026-12-20 the server requires an API key. opencode reads it from `~/.config/llama-server/api-key` (a copy of the server's key file, mode 600) via `{file:...}`, so the key never appears in the config. After changing it, `systemctl --user restart opencode-server`.
 
-A third model, `Qwen4-35B-A3B-UD-Q4_K_XL` (added 2026-12-20), is in the live config with the same shape: `"name": "Qwen 4 35B-A3B (MoE, MTP, newest)"`, context 131072, image input, variants `off` (`none`) / `low` / `high` / `xhigh` (its template supports low/high/xhigh; llama.cpp maps `none` to thinking off).
+`Qwen4-35B-A3B-UD-Q4_K_XL` (added 2026-12-20, boot default) uses context 131072 (its preset pin), image input and variants `off` / `low` / `high` / `xhigh`.
 
-Content (as of 2026-12-20, Qwen4 entry omitted):
+Content (as of 2026-12-21; keep in sync with the live file):
 
 ```json
 {
@@ -76,6 +76,38 @@ Content (as of 2026-12-20, Qwen4 entry omitted):
               "reasoningEffort": "none"
             }
           }
+        },
+        "Qwen4-35B-A3B-UD-Q4_K_XL": {
+          "name": "Qwen 4 35B-A3B (MoE, MTP, newest)",
+          "tool_call": true,
+          "limit": {
+            "context": 131072,
+            "output": 8192
+          },
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "reasoning": true,
+          "variants": {
+            "off": {
+              "reasoningEffort": "none"
+            },
+            "low": {
+              "reasoningEffort": "low"
+            },
+            "high": {
+              "reasoningEffort": "high"
+            },
+            "xhigh": {
+              "reasoningEffort": "xhigh"
+            }
+          }
         }
       }
     }
@@ -110,8 +142,9 @@ Each model defines `variants` that send `reasoning_effort` to llama.cpp. Pick on
 |-------|----------|--------------|
 | 27b | `off`, `low`, `medium`, `xhigh` (default = `xhigh`) | The 27b chat template supports `reasoning_effort` (`/props` → `reasoning_effort_levels: [low, medium, xhigh]`). It is a **system-prompt hint**, not a token budget: `xhigh` = "think carefully, validate assumptions…", `low` = "keep thinking brief", `medium` = no instruction. |
 | 35b | `off` (default = thinking on) | The 35b template has no effort levels (`reasoning_effort_levels: []`), only `enable_thinking`. |
+| Qwen4 | `off`, `low`, `high`, `xhigh` (default = `high`) | The Qwen4 template supports `reasoning_effort` (`/props` → `[low, high, xhigh]`; it also accepts `off`). Not `medium` — the template raises an error on it. |
 
-`off` sends `reasoning_effort: "none"`, which llama.cpp turns into thinking disabled — works on both (verified: 35b output 51 → 4 tokens). Check a model's levels: `curl -s "http://100.89.219.6:8080/props?model=<id>" | jq .chat_template_caps.reasoning_effort_levels`. Don't add levels a template doesn't list — the 27b template raises an error on unknown values.
+`off` sends `reasoning_effort: "none"`, which llama.cpp turns into thinking disabled — works on all three (verified: 35b output 51 → 4 tokens; Qwen4 `none` → no reasoning text). Check a model's levels: `curl -s "http://100.89.219.6:8080/props?model=<id>" | jq .chat_template_caps.reasoning_effort_levels`. Don't add levels a template doesn't list — the 27b template raises an error on unknown values.
 
 ## Remote access: opencode server on the workstation (`aidaryl`)
 
