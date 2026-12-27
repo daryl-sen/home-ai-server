@@ -13,9 +13,10 @@ The repo is the install location (the service reads its config from `~/home-ai-s
 | `AGENTS.md` | Orientation for AI agents: what's where, quick commands, gotchas. Read this first. |
 | `model-switching/` | The llama-server service: systemd unit, per-model config (`models.preset.ini`, router mode), one-shot installer. See [`model-switching/README.md`](model-switching/README.md). |
 | `docs/history.md` | Build log + change log: TrueNAS + dual-GPU passthrough, BIOS, VRAM budgeting, CUDA/llama.cpp installs, upgrade and router-migration history. |
-| `docs/opencode-setup.md` | Client config for using the server from opencode (this workstation). |
-| `opencode-server/` | systemd unit for the headless opencode server on the workstation (attach from the laptop). |
-| `docs/workstation.md` | The workstation (`aidaryl`) where coding agents run: what is installed and why, services, maintenance. |
+| `docs/opencode-setup.md` | Client config for using the server from opencode (client machines: workstation + laptop + `silenus`). |
+| `opencode-server/` | (Legacy) systemd unit for the old 1.x headless opencode server on the workstation — superseded by the 2.x background service (`opencode service`); kept for reference. |
+| `docs/workstation.md` | The workstation (`aidaryl`), one of the machines where coding agents run: what is installed and why, services, maintenance. |
+| `docs/laptop.md` | The laptop (`daryl-ubuntu-laptop`), the second agent host. |
 | `common-commands.md` | Copy-paste commands: service, logs, model status/switching, API. |
 | `personalize.sh` | One-shot placeholder substitution (`<user>`, `<server-ip>`, etc.) so docs and scripts reference your actual values. |
 | `maintenance/` | Optional update-aware reboot timer for NVIDIA driver and kernel updates. See [`maintenance/README.md`](maintenance/README.md). |
@@ -48,7 +49,7 @@ That's it — `llama-server` is now running in router mode on port 8080 (Qwen4 a
 
 For the full from-scratch server build (VM, GPU passthrough, BIOS, CUDA, llama.cpp): [`docs/history.md`](docs/history.md).
 
-On the **workstation** (optional, for using the server with opencode): see [`docs/opencode-setup.md`](docs/opencode-setup.md).
+On a **client machine** (optional, for using the server with opencode): see [`docs/opencode-setup.md`](docs/opencode-setup.md); host-specific notes in [`docs/workstation.md`](docs/workstation.md) and [`docs/laptop.md`](docs/laptop.md).
 
 ---
 

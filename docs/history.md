@@ -12,6 +12,27 @@ Self-hosted LLM inference server running llama.cpp inside a Ubuntu VM on TrueNAS
 
 ## Upgrade Log
 
+### 2026-12-27 — Second agent host: `silenus` (tailnet-only OpenCode server)
+
+A second headless OpenCode server now runs on `silenus` (Debian 12 aarch64, Tailscale `100.104.4.58`), giving iPad/tablet access over the tailnet without routing through the workstation. Setup: OpenCode 2.6.7 from the official installer; `opencode.json` + `~/.config/llama-server/api-key` copied verbatim from `aidaryl`; v2 managed service bound to the Tailscale IP only (`remote false`); tailnet-only HTTPS via `tailscale serve --bg --https=8443` → `https://silenus.goblin-stairs.ts.net:8443`. `OPENCODE_DISABLE_FREE_MODELS=1` (service env) restricts the catalog to the three llama.cpp models — the built-in `opencode/*` free models are gone. The `searxng` MCP entry was removed from all client configs the same day. Full details, connect and re-sync commands: `docs/opencode-setup.md` → "Second server host".
+
+Two side notes: (1) `nodejs/npm` had been installed on `silenus` for the (now removed) searxng MCP — purged the same day (node/npm verified gone). (2) Verified during this setup: `aidaryl` itself now runs OpenCode **2.6.6** via the 2.x background service (user unit `opencode-pairing.service`, `127.0.0.1:49374`, behind Tailscale Serve `:8443`) and the old `opencode-server` user unit (`:4096`) is disabled — these docs were synced to that state on 2026-12-27 (workstation no longer described as 1.x / `:4096` / `opencode attach` anywhere).
+
+Also on 2026-12-27: cloned the private repo `aidaryl/OpenBrain` (file-based AI assistant, used as an opencode project) to `~/ai-workspace/OpenBrain` on `silenus`. Auth is a **read-only deploy key** (`silenus-pull-only`; keypair at `~/.ssh/id_ed25519_openbrain` on silenus, pubkey added via `gh api` from aidaryl) — pushes from silenus are denied by design. GitHub's SSH host key was fingerprint-verified against the published value before being added to silenus's `known_hosts`.
+
+### 2026-12-27 — Qwen4 preset: `parallel = 1`
+
+`model-switching/models.preset.ini` → `[Qwen4-35B-A3B-UD-Q4_K_XL]` now sets `parallel = 1`: requests are **queued** so each one can use the full 131072 context instead of sharing the KV cache across parallel slots. Added by an agent after responses were taking forever under the default parallelism. Preset edits hot-reload (`curl ".../models?reload=1"`) — no service restart needed.
+
+### 2026-12-20 — Laptop switch: agents now also run on the Ubuntu laptop
+
+The former macOS laptop was replaced by an Ubuntu desktop (`daryl-ubuntu-laptop`, Ubuntu 26.04.1, Tailscale `100.84.201.111`), where coding agents now run alongside the workstation `aidaryl`. The laptop's opencode is the **2.x line** (apt package `opencode` — "OpenCode native desktop client" 2.6.6) with a 2.x-format config pointing at the same three models; the workstation stays on 1.x until migrated. The macOS `oc` helper / Keychain setup is retired (see `docs/opencode-setup.md` → Remote access).
+
+- API key file present on the laptop (`~/.config/llama-server/api-key`, mode 600); the server is reachable over Tailscale (`/health` ok).
+- **Gaps on the laptop:** no `~/.ssh/config` (no `local-ai` alias), and its `~/.ssh/id_ed25519` key is **not yet authorized** on the server (`Permission denied (publickey)`). One-time fix: append the laptop's pubkey to `~/.ssh/authorized_keys` on the server, then add the alias (snippet in `docs/laptop.md`).
+- `opencode attach` requires matching versions, so the laptop (2.x) can't attach to the workstation's 1.x `opencode-server` until `aidaryl` migrates to OpenCode 2; the web UI works regardless.
+- Docs updated: `AGENTS.md`, `readme.md`, `common-commands.md`, `docs/workstation.md`, `docs/opencode-setup.md`, new `docs/laptop.md`.
+
 ### 2026-12-20 — Added Qwen4-35B-A3B (Unsloth UD-Q4_K_XL)
 
 The ggml-org Q4_K_M predates the Dec 7 MTP update (see the entry below), so the user approved an exception for Unsloth's quant. Unsloth is a well-known quantizer, but not the Qwen org or ggml-org.
@@ -579,7 +600,8 @@ This file is a build log and reference — **not the source of truth**. For curr
 | `~/llama.cpp/build/bin/` | Compiled binaries |
 | `~/models/` | GGUF model files and vision projectors |
 | `README.md` (root) | Overview of the repo |
-| `docs/workstation.md` | The workstation (`aidaryl`) where agents run: tools, services, maintenance |
+| `docs/workstation.md` | The workstation (`aidaryl`), an agent host: tools, services, maintenance |
+| `docs/laptop.md` | The laptop (`daryl-ubuntu-laptop`), the second agent host |
 | `maintenance/` | Update-aware reboot timer for the inference VM |
 
 ## Relevant Documentation
