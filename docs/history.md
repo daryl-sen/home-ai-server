@@ -20,6 +20,8 @@ Two side notes: (1) `nodejs/npm` had been installed on `silenus` for the (now re
 
 Also on 2026-12-27: cloned the private repo `aidaryl/OpenBrain` (file-based AI assistant, used as an opencode project) to `~/ai-workspace/OpenBrain` on `silenus`. Auth is a **read-only deploy key** (`silenus-pull-only`; keypair at `~/.ssh/id_ed25519_openbrain` on silenus, pubkey added via `gh api` from aidaryl) — pushes from silenus are denied by design. GitHub's SSH host key was fingerprint-verified against the published value before being added to silenus's `known_hosts`.
 
+A reboot of `silenus` the same day exposed that `opencode service start` does **not** survive reboots (Serve URL → 502, tablet couldn't connect): no user unit, linger off. Fixed by installing the user unit `~/.config/systemd/user/opencode-pairing.service` (same pattern as `aidaryl`: `opencode serve --service`, `Restart=on-failure`, enabled) plus `loginctl enable-linger daryl`. Verified after: service listening on `100.104.4.58:49374`, catalog still locked to the three llama.cpp models (env persists in `service.json`), Serve URL returns 200 with auth. The Tailscale Serve config itself did survive the reboot — only the opencode process needed the unit.
+
 ### 2026-12-27 — Qwen4 preset: `parallel = 1`
 
 `model-switching/models.preset.ini` → `[Qwen4-35B-A3B-UD-Q4_K_XL]` now sets `parallel = 1`: requests are **queued** so each one can use the full 131072 context instead of sharing the KV cache across parallel slots. Added by an agent after responses were taking forever under the default parallelism. Preset edits hot-reload (`curl ".../models?reload=1"`) — no service restart needed.
