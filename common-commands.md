@@ -4,7 +4,7 @@ The llama server runs as a **user-level** systemd service (`llama-server`, user 
 
 ## API key
 
-Every request except `/health` (and the web-UI files) needs `Authorization: Bearer <key>`. The key is in `~/.config/llama-server/api-key` on the server and the workstation (mode 600, never commit it). The commands below assume:
+Every request except `/health` (and the web-UI files) needs `Authorization: Bearer <key>`. The key is in `~/.config/llama-server/api-key` on the server and on each client machine (workstation `aidaryl`, laptop, `silenus`) (mode 600, never commit it). The commands below assume:
 
 ```bash
 K=$(head -1 ~/.config/llama-server/api-key)

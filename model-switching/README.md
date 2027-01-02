@@ -19,6 +19,7 @@ llama-server --models-dir ~/models
 
 - The **router** (the service) never touches the GPU. Each model runs in its own child process on a private port; OpenAI-compatible requests are routed by the `model` field.
 - `--models-max 1`: only one model resident at a time (the models don't fit in 32GB VRAM together). A request for the unloaded model triggers a load: the loaded model is **purged first**, then the new one loads (~40–60s), and the request waits. A model that is mid-request is never unloaded.
+- The Qwen4 preset sets **`parallel = 1`** (added 2026-12-27): a single KV slot, so every request can use the full 131072 context instead of sharing/splitting the cache across parallel slots — concurrent requests are queued. Added after responses were taking forever under the default parallelism.
 - `load-on-startup = true` in the Qwen4 preset → `Qwen4-35B-A3B-UD-Q4_K_XL` auto-loads at boot (27b until 2026-12-20).
 - The service waits until CUDA detects both GPUs before starting, so a fast user-service startup cannot load the model on CPU while NVIDIA initializes.
 - **Model IDs** are the flat `.gguf` filenames without extension (`Qwen3.8-27B-Q4_K_M`, `Qwen_Qwen3.6-35B-A3B-Q4_K_M`), or the **folder name** for a model in a subfolder (`Qwen4-35B-A3B-UD-Q4_K_XL`). Split GGUFs must go in a subfolder — flat, every part would be listed as its own model; in a subfolder the router loads the `-00001-of-` shard and auto-detects an `mmproj*.gguf` beside it. Requests must send the exact ID — missing/unknown → 400 (no aliases are configured).
